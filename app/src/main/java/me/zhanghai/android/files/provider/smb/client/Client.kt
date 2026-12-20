@@ -20,8 +20,10 @@ import com.hierynomus.mssmb2.SMB2ShareAccess
 import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.mssmb2.messages.SMB2ChangeNotifyResponse
 import com.hierynomus.protocol.commons.EnumWithValue
+import com.hierynomus.security.jce.JceSecurityProvider
 import com.hierynomus.smbj.ProgressListener
 import com.hierynomus.smbj.SMBClient
+import com.hierynomus.smbj.SmbConfig
 import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.common.SMBRuntimeException
 import com.hierynomus.smbj.session.Session
@@ -53,7 +55,17 @@ object Client {
     @Volatile
     lateinit var authenticator: Authenticator
 
-    private val client = SMBClient()
+    private val client = SMBClient(
+        SmbConfig.builder()
+            // Use Android's JCE providers (Conscrypt/OpenSSL) so SMB encryption and signing can use
+            // hardware-accelerated AES-GCM, AES-CMAC and hashes instead of BouncyCastle's software
+            // implementation.
+            .withSecurityProvider(JceSecurityProvider())
+            // SMBJ 0.12.0 and later only advertise SMB 3.x encryption capabilities when explicitly
+            // enabled.
+            .withEncryptData(true)
+            .build()
+    )
 
     private val sessions = mutableMapOf<Authority, Session>()
 

@@ -16,13 +16,13 @@
     android:orientation="vertical">
 
     <me.zhanghai.android.files.ui.AspectRatioFrameLayout
-        android:layout_width="match_parent"
+        android:id="@+id/previewLayout"
+        android:layout_width="@dimen/file_grid_default_thumbnail_size"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/screen_edge_margin"
-        android:layout_marginEnd="@dimen/screen_edge_margin"
+        android:layout_gravity="center_horizontal"
         android:layout_marginTop="@dimen/screen_edge_margin"
         android:duplicateParentState="true"
-        app:aspectRatio="1.78">
+        app:aspectRatio="1">
 
         <me.zhanghai.android.files.ui.DisabledAlphaImageView
             android:id="@+id/directoryThumbnailImage"
@@ -49,7 +49,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:duplicateParentState="true"
-            android:scaleType="centerCrop"
+            android:scaleType="fitCenter"
             app:shapeAppearance="?shapeAppearanceSmallComponent" />
 
         <View
@@ -58,58 +58,40 @@
             android:layout_height="match_parent"
             android:background="@drawable/file_item_grid_thumbnail_outline"
             android:duplicateParentState="true" />
+
+        <me.zhanghai.android.files.ui.DisabledAlphaImageView
+            android:id="@+id/appIconBadgeImage"
+            android:layout_width="@dimen/badge_size_plus_1dp"
+            android:layout_height="@dimen/badge_size_plus_1dp"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="@dimen/screen_edge_margin_minus_12dp"
+            android:duplicateParentState="true" />
+
+        <me.zhanghai.android.files.ui.DisabledAlphaImageView
+            android:id="@+id/badgeImage"
+            android:layout_width="@dimen/badge_size"
+            android:layout_height="@dimen/badge_size"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="@dimen/screen_edge_margin_minus_12dp"
+            android:background="@drawable/badge_background_18dp"
+            android:duplicateParentState="true" />
+
+        <me.zhanghai.android.files.ui.DisabledAlphaImageView
+            android:layout_width="@dimen/badge_size"
+            android:layout_height="@dimen/badge_size"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="@dimen/screen_edge_margin_minus_12dp"
+            android:duplicateParentState="true"
+            android:src="@drawable/checkable_badge_18dp" />
     </me.zhanghai.android.files.ui.AspectRatioFrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/single_line_list_item_height"
+        android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/screen_edge_margin_minus_8dp"
         android:duplicateParentState="true"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <FrameLayout
-            android:id="@+id/iconLayout"
-            android:layout_width="@dimen/touch_target_size"
-            android:layout_height="@dimen/touch_target_size"
-            android:layout_marginStart="@dimen/screen_edge_margin_minus_12dp"
-            android:duplicateParentState="true"
-            android:padding="@dimen/touch_target_large_icon_padding">
-
-            <me.zhanghai.android.files.ui.DisabledAlphaImageView
-                android:id="@+id/iconImage"
-                android:layout_width="@dimen/icon_size"
-                android:layout_height="@dimen/icon_size"
-                android:layout_gravity="center"
-                android:duplicateParentState="true"
-                android:scaleType="centerCrop" />
-
-            <me.zhanghai.android.files.ui.DisabledAlphaImageView
-                android:id="@+id/appIconBadgeImage"
-                android:layout_width="@dimen/badge_size_plus_1dp"
-                android:layout_height="@dimen/badge_size_plus_1dp"
-                android:layout_gravity="end|bottom"
-                android:layout_marginStart="-0.5dp"
-                android:layout_marginEnd="-0.5dp"
-                android:layout_marginTop="-0.5dp"
-                android:layout_marginBottom="-0.5dp"
-                android:duplicateParentState="true" />
-
-            <me.zhanghai.android.files.ui.DisabledAlphaImageView
-                android:id="@+id/badgeImage"
-                android:layout_width="@dimen/badge_size"
-                android:layout_height="@dimen/badge_size"
-                android:layout_gravity="end|bottom"
-                android:background="@drawable/badge_background_18dp"
-                android:duplicateParentState="true" />
-
-            <me.zhanghai.android.files.ui.DisabledAlphaImageView
-                android:layout_width="@dimen/badge_size"
-                android:layout_height="@dimen/badge_size"
-                android:layout_gravity="end|bottom"
-                android:duplicateParentState="true"
-                android:src="@drawable/checkable_badge_18dp" />
-        </FrameLayout>
 
         <TextView
             android:id="@+id/nameText"
@@ -120,6 +102,8 @@
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="2"
+            android:paddingTop="@dimen/screen_edge_margin_minus_12dp"
+            android:paddingBottom="@dimen/screen_edge_margin_minus_12dp"
             android:textAppearance="?textAppearanceListItemSecondary" />
 
         <!--

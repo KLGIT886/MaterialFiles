@@ -108,6 +108,14 @@ class FileListViewModel : ViewModel() {
             _viewTypeLiveData.putValue(value)
         }
 
+    private val _gridSizeLiveData = FileGridSizeLiveData(currentPathLiveData)
+    val gridSizeLiveData: LiveData<FileGridSize> = _gridSizeLiveData
+    var gridSize: FileGridSize
+        get() = _gridSizeLiveData.valueCompat
+        set(value) {
+            _gridSizeLiveData.putValue(value)
+        }
+
     private val _sortOptionsLiveData = FileSortOptionsLiveData(currentPathLiveData)
     val sortOptionsLiveData: LiveData<FileSortOptions> = _sortOptionsLiveData
     val sortOptions: FileSortOptions

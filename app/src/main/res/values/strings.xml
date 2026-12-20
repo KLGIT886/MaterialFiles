@@ -288,6 +288,10 @@
     <string name="file_list_action_view_sort">View and sort</string>
     <string name="file_list_action_view_list">List</string>
     <string name="file_list_action_view_grid">Grid</string>
+    <string name="file_list_action_view_grid_size_small">Small icons</string>
+    <string name="file_list_action_view_grid_size_medium">Medium icons</string>
+    <string name="file_list_action_view_grid_size_large">Large icons</string>
+    <string name="file_list_action_view_grid_size_extra_large">Extra large icons</string>
     <string name="file_list_action_sort_by_name">Name</string>
     <string name="file_list_action_sort_by_type">Type</string>
     <string name="file_list_action_sort_by_size">Size</string>
@@ -703,6 +707,24 @@
     <string name="image_viewer_title">Image viewer</string>
     <string name="image_viewer_subtitle_format">%1$,d/%2$,d</string>
     <string name="image_viewer_delete_message_format" translatable="false">@string/file_delete_message_file_format</string>
+    <string name="video_player_title">Video player</string>
+    <string name="video_player_back">Back</string>
+    <string name="video_player_play">Play</string>
+    <string name="video_player_pause">Pause</string>
+    <string name="video_player_replay">Replay</string>
+    <string name="video_player_previous">Previous video</string>
+    <string name="video_player_next">Next video</string>
+    <string name="video_player_lock">Lock controls</string>
+    <string name="video_player_unlock">Unlock controls</string>
+    <string name="video_player_rotate_to_landscape">Switch to landscape</string>
+    <string name="video_player_rotate_to_portrait">Switch to portrait</string>
+    <string name="video_player_speed_boost">2× speed</string>
+    <string name="video_player_time_format">%1$s / %2$s</string>
+    <string name="video_player_unsupported_format">This format isn’t supported by the built-in player. Choose another app to play it.</string>
+    <string name="video_player_error_generic">Can’t play this video.</string>
+    <string name="video_player_choose_app">Choose another app</string>
+    <string name="video_player_retry">Retry</string>
+    <string name="video_player_choose_app_title">Choose an app to play this video</string>
     <string name="save_as_title">Save as</string>
     <string name="save_as_error">Error while saving file</string>
     <string name="save_as_success_format">“%1$s” has been saved to “%2$s”</string>

@@ -37,6 +37,7 @@ import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.ui.AnimatedListAdapter
 import me.zhanghai.android.files.ui.CheckableForegroundLinearLayout
 import me.zhanghai.android.files.ui.CheckableItemBackground
+import me.zhanghai.android.files.util.dpToDimensionPixelSize
 import me.zhanghai.android.files.util.isMaterial3Theme
 import me.zhanghai.android.files.util.layoutInflater
 import me.zhanghai.android.files.util.valueCompat
@@ -52,6 +53,19 @@ class FileListAdapter(
         get() = _viewType
         set(value) {
             _viewType = value
+            if (!isSearching) {
+                super.replace(list, true)
+            }
+        }
+
+    private var _gridSize = FileGridSize.LARGE
+    var gridSize: FileGridSize
+        get() = _gridSize
+        set(value) {
+            if (_gridSize == value) {
+                return
+            }
+            _gridSize = value
             if (!isSearching) {
                 super.replace(list, true)
             }
@@ -252,19 +266,35 @@ class FileListAdapter(
                 true
             }
         }
-        holder.iconLayout.setOnClickListener { selectFile(file) }
+        holder.iconLayout?.setOnClickListener { selectFile(file) }
         val iconRes = file.mimeType.iconRes
-        holder.iconImage.apply {
+        holder.iconImage?.apply {
             isVisible = true
             setImageResource(iconRes)
         }
         holder.directoryThumbnailImage?.isVisible = isDirectory
         holder.thumbnailOutlineView?.isVisible = !isDirectory
+        val previewLayout = holder.previewLayout
+        val thumbnailIconImage = holder.thumbnailIconImage
+        if (previewLayout != null && thumbnailIconImage != null) {
+            val gridSize = gridSize
+            val context = previewLayout.context
+            val thumbnailSize = context.dpToDimensionPixelSize(gridSize.thumbnailSizeDp)
+            previewLayout.layoutParams = previewLayout.layoutParams.apply {
+                width = thumbnailSize
+            }
+            val thumbnailIconSize = context.dpToDimensionPixelSize(gridSize.thumbnailIconSizeDp)
+            thumbnailIconImage.layoutParams = thumbnailIconImage.layoutParams.apply {
+                width = thumbnailIconSize
+                height = thumbnailIconSize
+            }
+            holder.menuButton.isVisible = gridSize != FileGridSize.SMALL
+        }
         val supportsThumbnail = file.supportsThumbnail
-        val shouldLoadThumbnailIcon = supportsThumbnail && holder.thumbnailIconImage != null &&
+        val shouldLoadThumbnailIcon = supportsThumbnail && thumbnailIconImage != null &&
             file.mimeType.isApk
         val attributes = file.attributes
-        holder.thumbnailIconImage?.apply {
+        thumbnailIconImage?.apply {
             dispose()
             isVisible = !isDirectory
             setImageResource(iconRes)
@@ -280,8 +310,8 @@ class FileListAdapter(
             if (shouldLoadThumbnail) {
                 load(path to attributes) {
                     listener { _, _ ->
-                        val iconImage = holder.thumbnailIconImage ?: holder.iconImage
-                        iconImage.isVisible = false
+                        val iconImage = thumbnailIconImage ?: holder.iconImage
+                        iconImage?.isVisible = false
                     }
                 }
             }
@@ -419,8 +449,9 @@ class FileListAdapter(
     class ViewHolder private constructor(
         root: View,
         val itemLayout: CheckableForegroundLinearLayout,
-        val iconLayout: View,
-        val iconImage: ImageView,
+        val iconLayout: View?,
+        val iconImage: ImageView?,
+        val previewLayout: View?,
         val directoryThumbnailImage: ImageView?,
         val thumbnailOutlineView: View?,
         val thumbnailIconImage: ImageView?,
@@ -439,6 +470,7 @@ class FileListAdapter(
             null,
             null,
             null,
+            null,
             binding.thumbnailImage,
             binding.appIconBadgeImage,
             binding.badgeImage,
@@ -450,8 +482,9 @@ class FileListAdapter(
         constructor(binding: FileItemGridBinding) : this(
             binding.root,
             binding.itemLayout,
-            binding.iconLayout,
-            binding.iconImage,
+            null,
+            null,
+            binding.previewLayout,
             binding.directoryThumbnailImage,
             binding.thumbnailOutlineView,
             binding.thumbnailIconImage,

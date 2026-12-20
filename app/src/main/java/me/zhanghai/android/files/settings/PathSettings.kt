@@ -8,6 +8,7 @@ package me.zhanghai.android.files.settings
 import androidx.core.content.res.ResourcesCompat
 import java8.nio.file.Path
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.filelist.FileGridSize
 import me.zhanghai.android.files.filelist.FileSortOptions
 import me.zhanghai.android.files.filelist.FileViewType
 
@@ -20,6 +21,13 @@ object PathSettings {
             NAME_SUFFIX, R.string.pref_key_file_list_view_type, path.toString(),
             ResourcesCompat.ID_NULL, FileViewType::class.java
         ) as SettingLiveData<FileViewType?>
+
+    @Suppress("UNCHECKED_CAST")
+    fun getFileListGridSize(path: Path): SettingLiveData<FileGridSize?> =
+        EnumSettingLiveData(
+            NAME_SUFFIX, R.string.pref_key_file_list_grid_size, path.toString(),
+            ResourcesCompat.ID_NULL, FileGridSize::class.java
+        ) as SettingLiveData<FileGridSize?>
 
     fun getFileListSortOptions(path: Path): SettingLiveData<FileSortOptions?> =
         ParcelValueSettingLiveData(

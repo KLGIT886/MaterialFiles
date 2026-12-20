@@ -71,6 +71,7 @@ import me.zhanghai.android.files.file.extension
 import me.zhanghai.android.files.file.fileProviderUri
 import me.zhanghai.android.files.file.isApk
 import me.zhanghai.android.files.file.isImage
+import me.zhanghai.android.files.file.isVideo
 import me.zhanghai.android.files.filejob.FileJobService
 import me.zhanghai.android.files.filelist.FileSortOptions.By
 import me.zhanghai.android.files.filelist.FileSortOptions.Order
@@ -131,6 +132,7 @@ import me.zhanghai.android.files.util.valueCompat
 import me.zhanghai.android.files.util.viewModels
 import me.zhanghai.android.files.util.withChooser
 import me.zhanghai.android.files.viewer.image.ImageViewerActivity
+import me.zhanghai.android.files.viewer.video.VideoPlayerActivity
 
 class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.Listener,
     ConfirmReplaceFileDialogFragment.Listener, OpenApkDialogFragment.Listener,
@@ -348,6 +350,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             binding.breadcrumbLayout.setData(it)
         }
         viewModel.viewTypeLiveData.observe(viewLifecycleOwner) { onViewTypeChanged(it) }
+        viewModel.gridSizeLiveData.observe(viewLifecycleOwner) { onGridSizeChanged(it) }
         // Live data only calls observeForever() on its sources when it is active, so we have to
         // make view type live data active first (so that it can load its initial value) before we
         // register another observer that needs to get the view type.
@@ -460,6 +463,22 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
             R.id.action_view_grid -> {
                 viewModel.viewType = FileViewType.GRID
+                true
+            }
+            R.id.action_view_grid_size_small -> {
+                viewModel.gridSize = FileGridSize.SMALL
+                true
+            }
+            R.id.action_view_grid_size_medium -> {
+                viewModel.gridSize = FileGridSize.MEDIUM
+                true
+            }
+            R.id.action_view_grid_size_large -> {
+                viewModel.gridSize = FileGridSize.LARGE
+                true
+            }
+            R.id.action_view_grid_size_extra_large -> {
+                viewModel.gridSize = FileGridSize.EXTRA_LARGE
                 true
             }
             R.id.action_sort_by_name -> {
@@ -653,8 +672,18 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateViewSortMenuItems()
     }
 
+    private fun onGridSizeChanged(gridSize: FileGridSize) {
+        updateSpanCount()
+        adapter.gridSize = gridSize
+        updateViewSortMenuItems()
+    }
+
     private fun updateSpanCount() {
-        layoutManager.spanCount = when (viewModel.viewType) {
+        // The observers of the view type and the grid size can be notified in any order, so wait
+        // until both values are available.
+        val viewType = viewModel.viewTypeLiveData.value ?: return
+        val gridSize = viewModel.gridSizeLiveData.value ?: return
+        layoutManager.spanCount = when (viewType) {
             FileViewType.LIST -> 1
             FileViewType.GRID -> {
                 var widthDp = resources.configuration.screenWidthDp
@@ -663,7 +692,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     persistentDrawerLayout.isDrawerOpen(GravityCompat.START)) {
                     widthDp -= getDimensionDp(R.dimen.navigation_max_width).roundToInt()
                 }
-                (widthDp / 180).coerceAtLeast(2)
+                (widthDp / gridSize.itemWidthDp).coerceAtLeast(1)
             }
         }
     }
@@ -686,12 +715,27 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         if (searchViewExpanded) {
             return
         }
-        val viewType = viewModel.viewType
+        // The observers of the view type and the grid size can be notified in any order, so wait
+        // until both values are available.
+        val viewType = viewModel.viewTypeLiveData.value ?: return
+        val gridSize = viewModel.gridSizeLiveData.value ?: return
         val checkedViewTypeItem = when (viewType) {
             FileViewType.LIST -> menuBinding.viewListItem
             FileViewType.GRID -> menuBinding.viewGridItem
         }
         checkedViewTypeItem.isChecked = true
+        val isGridView = viewType == FileViewType.GRID
+        menuBinding.viewGridSizeSmallItem.isVisible = isGridView
+        menuBinding.viewGridSizeMediumItem.isVisible = isGridView
+        menuBinding.viewGridSizeLargeItem.isVisible = isGridView
+        menuBinding.viewGridSizeExtraLargeItem.isVisible = isGridView
+        val checkedGridSizeItem = when (gridSize) {
+            FileGridSize.SMALL -> menuBinding.viewGridSizeSmallItem
+            FileGridSize.MEDIUM -> menuBinding.viewGridSizeMediumItem
+            FileGridSize.LARGE -> menuBinding.viewGridSizeLargeItem
+            FileGridSize.EXTRA_LARGE -> menuBinding.viewGridSizeExtraLargeItem
+        }
+        checkedGridSizeItem.isChecked = true
         val sortOptions = viewModel.sortOptions
         val checkedSortByItem = when (sortOptions.by) {
             By.NAME -> menuBinding.sortByNameItem
@@ -1219,6 +1263,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             navigateTo(file.listablePath)
             return
         }
+        if (file.mimeType.isVideo && !file.path.isArchivePath) {
+            startActivity(
+                VideoPlayerActivity.createIntent(requireContext(), file.path, file.mimeType)
+            )
+            return
+        }
         openFileWithIntent(file, false)
     }
 
@@ -1706,6 +1756,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val viewSortItem: MenuItem,
         val viewListItem: MenuItem,
         val viewGridItem: MenuItem,
+        val viewGridSizeSmallItem: MenuItem,
+        val viewGridSizeMediumItem: MenuItem,
+        val viewGridSizeLargeItem: MenuItem,
+        val viewGridSizeExtraLargeItem: MenuItem,
         val sortByNameItem: MenuItem,
         val sortByTypeItem: MenuItem,
         val sortBySizeItem: MenuItem,
@@ -1722,6 +1776,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 return MenuBinding(
                     menu, menu.findItem(R.id.action_search), menu.findItem(R.id.action_view_sort),
                     menu.findItem(R.id.action_view_list), menu.findItem(R.id.action_view_grid),
+                    menu.findItem(R.id.action_view_grid_size_small),
+                    menu.findItem(R.id.action_view_grid_size_medium),
+                    menu.findItem(R.id.action_view_grid_size_large),
+                    menu.findItem(R.id.action_view_grid_size_extra_large),
                     menu.findItem(R.id.action_sort_by_name),
                     menu.findItem(R.id.action_sort_by_type),
                     menu.findItem(R.id.action_sort_by_size),
