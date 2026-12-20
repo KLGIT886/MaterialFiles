@@ -22,6 +22,7 @@ import android.provider.OpenableColumns
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
@@ -97,8 +98,16 @@ class VideoPlayerFragment : Fragment() {
     private var touchSlop = 0
     private var downX = 0f
     private var downY = 0f
+    private var lastPanX = 0f
+    private var lastPanY = 0f
     private var longPressTriggered = false
+    private var multiTouchGesture = false
     private var longPressRunnable: Runnable? = null
+
+    private var zoomScale = MIN_ZOOM
+    private var zoomOffsetX = 0f
+    private var zoomOffsetY = 0f
+    private lateinit var scaleGestureDetector: ScaleGestureDetector
 
     private val hideControlsRunnable = Runnable {
         val player = player
@@ -279,6 +288,7 @@ class VideoPlayerFragment : Fragment() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
 
+        resetZoom()
         updateRotateButton()
         hideSystemBars()
         binding.root.post { hideSystemBars() }
@@ -305,26 +315,83 @@ class VideoPlayerFragment : Fragment() {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupViews() {
+        scaleGestureDetector = ScaleGestureDetector(
+            requireContext(),
+            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                    cancelScheduledLongPress()
+                    longPressTriggered = false
+                    if (isSpeedBoosted) {
+                        stopSpeedBoost()
+                    }
+                    return true
+                }
+
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    zoomBy(detector.scaleFactor, detector.focusX, detector.focusY)
+                    return true
+                }
+            }
+        ).apply {
+            isQuickScaleEnabled = false
+        }
         binding.gestureView.setOnClickListener {
             if (!isLocked) {
                 setControlsVisible(!controlsVisible)
             }
         }
         binding.gestureView.setOnTouchListener { view, event ->
+            if (isLocked) {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    revealLockButtonWhileLocked()
+                }
+                return@setOnTouchListener true
+            }
+            scaleGestureDetector.onTouchEvent(event)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (isLocked) {
-                        revealLockButtonWhileLocked()
-                        return@setOnTouchListener true
-                    }
                     downX = event.x
                     downY = event.y
+                    lastPanX = event.x
+                    lastPanY = event.y
                     longPressTriggered = false
+                    multiTouchGesture = false
                     scheduleLongPress()
                     true
                 }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    multiTouchGesture = true
+                    cancelScheduledLongPress()
+                    longPressTriggered = false
+                    if (isSpeedBoosted) {
+                        stopSpeedBoost()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    val remainingPointerIndex = if (event.actionIndex == 0) 1 else 0
+                    if (remainingPointerIndex < event.pointerCount) {
+                        lastPanX = event.getX(remainingPointerIndex)
+                        lastPanY = event.getY(remainingPointerIndex)
+                    }
+                    true
+                }
                 MotionEvent.ACTION_MOVE -> {
-                    if (!isLocked && !longPressTriggered &&
+                    if (event.pointerCount > 1 || scaleGestureDetector.isInProgress) {
+                        cancelScheduledLongPress()
+                        return@setOnTouchListener true
+                    }
+                    if (zoomScale > MIN_ZOOM) {
+                        val dx = event.x - lastPanX
+                        val dy = event.y - lastPanY
+                        lastPanX = event.x
+                        lastPanY = event.y
+                        if (abs(event.x - downX) > touchSlop ||
+                            abs(event.y - downY) > touchSlop) {
+                            cancelScheduledLongPress()
+                        }
+                        panZoomBy(dx, dy)
+                    } else if (!longPressTriggered &&
                         (abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop)) {
                         cancelScheduledLongPress()
                     }
@@ -332,16 +399,15 @@ class VideoPlayerFragment : Fragment() {
                 }
                 MotionEvent.ACTION_UP -> {
                     cancelScheduledLongPress()
-                    if (isLocked) {
-                        return@setOnTouchListener true
-                    }
                     if (longPressTriggered) {
                         longPressTriggered = false
                         stopSpeedBoost()
-                    } else if (abs(event.x - downX) <= touchSlop &&
+                    } else if (!multiTouchGesture &&
+                        abs(event.x - downX) <= touchSlop &&
                         abs(event.y - downY) <= touchSlop) {
                         view.performClick()
                     }
+                    multiTouchGesture = false
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
@@ -350,6 +416,7 @@ class VideoPlayerFragment : Fragment() {
                         longPressTriggered = false
                         stopSpeedBoost()
                     }
+                    multiTouchGesture = false
                     true
                 }
                 else -> true
@@ -496,6 +563,8 @@ class VideoPlayerFragment : Fragment() {
         playlistIndex = index
         cancelScheduledLongPress()
         longPressTriggered = false
+        multiTouchGesture = false
+        resetZoom()
         if (isSpeedBoosted) {
             stopSpeedBoost()
         }
@@ -600,6 +669,50 @@ class VideoPlayerFragment : Fragment() {
             ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
         hideSystemBars()
+    }
+
+    private fun zoomBy(scaleFactor: Float, focusX: Float, focusY: Float) {
+        val oldScale = zoomScale
+        val newScale = (oldScale * scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        if (newScale == oldScale) {
+            return
+        }
+        val centerX = binding.playerView.width / 2f
+        val centerY = binding.playerView.height / 2f
+        val scaleDelta = newScale / oldScale
+        zoomOffsetX =
+            focusX - centerX - (focusX - centerX - zoomOffsetX) * scaleDelta
+        zoomOffsetY =
+            focusY - centerY - (focusY - centerY - zoomOffsetY) * scaleDelta
+        zoomScale = newScale
+        applyZoomTransform()
+    }
+
+    private fun panZoomBy(dx: Float, dy: Float) {
+        zoomOffsetX += dx
+        zoomOffsetY += dy
+        applyZoomTransform()
+    }
+
+    private fun applyZoomTransform() {
+        val playerView = binding.playerView
+        val maxOffsetX = playerView.width * (zoomScale - MIN_ZOOM) / 2f
+        val maxOffsetY = playerView.height * (zoomScale - MIN_ZOOM) / 2f
+        zoomOffsetX = zoomOffsetX.coerceIn(-maxOffsetX, maxOffsetX)
+        zoomOffsetY = zoomOffsetY.coerceIn(-maxOffsetY, maxOffsetY)
+        playerView.scaleX = zoomScale
+        playerView.scaleY = zoomScale
+        playerView.translationX = zoomOffsetX
+        playerView.translationY = zoomOffsetY
+    }
+
+    private fun resetZoom() {
+        zoomScale = MIN_ZOOM
+        zoomOffsetX = 0f
+        zoomOffsetY = 0f
+        if (::binding.isInitialized) {
+            applyZoomTransform()
+        }
     }
 
     private fun hideSystemBars() {
@@ -978,5 +1091,7 @@ class VideoPlayerFragment : Fragment() {
         private const val SEEK_BAR_MAX = 1000
         private const val NORMAL_PLAYBACK_SPEED = 1f
         private const val SPEED_BOOST = 2f
+        private const val MIN_ZOOM = 1f
+        private const val MAX_ZOOM = 4f
     }
 }
