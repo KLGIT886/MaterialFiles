@@ -650,8 +650,27 @@ object Client {
             throw ClientException(e)
         }
         val address = addresses.firstOrNull { it is Inet4Address } ?: addresses.first()
+        if (address is Inet4Address && address.isFakeIpAddress() && hostName.isNetBiosHostName()) {
+            // VPN apps using fake-IP DNS (e.g. Clash) may resolve a LAN host name to an address
+            // under 198.18.0.0/15, which is unreachable; fall back to NetBIOS name service for
+            // single-label LAN host names.
+            try {
+                val netBiosAddress = nameServiceClient.getNbtByName(hostName).toInetAddress()
+                if (netBiosAddress is Inet4Address) {
+                    return netBiosAddress.hostAddress!!
+                }
+            } catch (_: UnknownHostException) {}
+        }
         return address.hostAddress!!
     }
+
+    private fun Inet4Address.isFakeIpAddress(): Boolean {
+        val bytes = address
+        return bytes[0].toInt() and 0xFF == 198 && bytes[1].toInt() and 0xFE == 18
+    }
+
+    private fun String.isNetBiosHostName(): Boolean =
+        length <= 15 && !contains('.') && !contains(':')
 
     @Throws(ClientException::class)
     private fun getShare(session: Session, shareName: String): Share {
