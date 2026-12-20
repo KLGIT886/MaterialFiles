@@ -260,6 +260,8 @@
     <string name="file_list_action_view_grid_size_medium">中图标</string>
     <string name="file_list_action_view_grid_size_large">大图标</string>
     <string name="file_list_action_view_grid_size_extra_large">超大图标</string>
+    <string name="file_list_action_view_folder_grid_size">文件夹图标大小</string>
+    <string name="file_list_action_view_file_grid_size">文件缩略图大小</string>
     <string name="file_list_action_sort_by_name">名称</string>
     <string name="file_list_action_sort_by_type">类型</string>
     <string name="file_list_action_sort_by_size">大小</string>

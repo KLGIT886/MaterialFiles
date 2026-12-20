@@ -17,6 +17,8 @@ import me.zhanghai.android.files.filelist.FileSortOptions.By
 import me.zhanghai.android.files.filelist.FileSortOptions.Order
 import me.zhanghai.android.files.provider.archive.archiveRefresh
 import me.zhanghai.android.files.provider.archive.isArchivePath
+import me.zhanghai.android.files.settings.PathSettings
+import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.util.CloseableLiveData
 import me.zhanghai.android.files.util.Stateful
 import me.zhanghai.android.files.util.valueCompat
@@ -108,12 +110,26 @@ class FileListViewModel : ViewModel() {
             _viewTypeLiveData.putValue(value)
         }
 
-    private val _gridSizeLiveData = FileGridSizeLiveData(currentPathLiveData)
+    private val _gridSizeLiveData = FileGridSizeLiveData(
+        currentPathLiveData, Settings.FILE_LIST_GRID_SIZE,
+        PathSettings::getFileListGridSize
+    )
     val gridSizeLiveData: LiveData<FileGridSize> = _gridSizeLiveData
     var gridSize: FileGridSize
         get() = _gridSizeLiveData.valueCompat
         set(value) {
             _gridSizeLiveData.putValue(value)
+        }
+
+    private val _folderGridSizeLiveData = FileGridSizeLiveData(
+        currentPathLiveData, Settings.FILE_LIST_FOLDER_GRID_SIZE,
+        PathSettings::getFileListFolderGridSize
+    )
+    val folderGridSizeLiveData: LiveData<FileGridSize> = _folderGridSizeLiveData
+    var folderGridSize: FileGridSize
+        get() = _folderGridSizeLiveData.valueCompat
+        set(value) {
+            _folderGridSizeLiveData.putValue(value)
         }
 
     private val _sortOptionsLiveData = FileSortOptionsLiveData(currentPathLiveData)

@@ -42,6 +42,7 @@ import me.zhanghai.android.files.util.isMaterial3Theme
 import me.zhanghai.android.files.util.layoutInflater
 import me.zhanghai.android.files.util.valueCompat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class FileListAdapter(
     private val listener: Listener
@@ -58,18 +59,33 @@ class FileListAdapter(
             }
         }
 
-    private var _gridSize = FileGridSize.LARGE
-    var gridSize: FileGridSize
-        get() = _gridSize
+    private var _fileGridSize = FileGridSize.LARGE
+    var fileGridSize: FileGridSize
+        get() = _fileGridSize
         set(value) {
-            if (_gridSize == value) {
+            if (_fileGridSize == value) {
                 return
             }
-            _gridSize = value
+            _fileGridSize = value
             if (!isSearching) {
                 super.replace(list, true)
             }
         }
+
+    private var _folderGridSize = FileGridSize.LARGE
+    var folderGridSize: FileGridSize
+        get() = _folderGridSize
+        set(value) {
+            if (_folderGridSize == value) {
+                return
+            }
+            _folderGridSize = value
+            if (!isSearching) {
+                super.replace(list, true)
+            }
+        }
+
+    private val thumbnailAspectRatios = mutableMapOf<Path, Float>()
 
     private lateinit var _sortOptions: FileSortOptions
     var sortOptions: FileSortOptions
@@ -227,11 +243,12 @@ class FileListAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: List<Any>) {
         val file = getItem(position)
         val isDirectory = file.attributes.isDirectory
+        val path = file.path
+        holder.boundPath = path
         val isEnabled = isFileSelectable(file) || isDirectory
         holder.itemLayout.isEnabled = isEnabled
         holder.menuButton.isEnabled = isEnabled
         val menu = holder.popupMenu.menu
-        val path = file.path
         val hasPickOptions = pickOptions != null
         val isReadOnly = path.fileSystem.isReadOnly
         menu.findItem(R.id.action_cut).isVisible = !hasPickOptions && !isReadOnly
@@ -274,25 +291,11 @@ class FileListAdapter(
         }
         holder.directoryThumbnailImage?.isVisible = isDirectory
         holder.thumbnailOutlineView?.isVisible = !isDirectory
-        val previewLayout = holder.previewLayout
-        val thumbnailIconImage = holder.thumbnailIconImage
-        if (previewLayout != null && thumbnailIconImage != null) {
-            val gridSize = gridSize
-            val context = previewLayout.context
-            val thumbnailSize = context.dpToDimensionPixelSize(gridSize.thumbnailSizeDp)
-            previewLayout.layoutParams = previewLayout.layoutParams.apply {
-                width = thumbnailSize
-            }
-            val thumbnailIconSize = context.dpToDimensionPixelSize(gridSize.thumbnailIconSizeDp)
-            thumbnailIconImage.layoutParams = thumbnailIconImage.layoutParams.apply {
-                width = thumbnailIconSize
-                height = thumbnailIconSize
-            }
-            holder.menuButton.isVisible = gridSize != FileGridSize.SMALL
-        }
         val supportsThumbnail = file.supportsThumbnail
+        val thumbnailIconImage = holder.thumbnailIconImage
         val shouldLoadThumbnailIcon = supportsThumbnail && thumbnailIconImage != null &&
             file.mimeType.isApk
+        bindGridViewSize(holder, file, isDirectory, supportsThumbnail, shouldLoadThumbnailIcon)
         val attributes = file.attributes
         thumbnailIconImage?.apply {
             dispose()
@@ -309,9 +312,27 @@ class FileListAdapter(
             isVisible = shouldLoadThumbnail
             if (shouldLoadThumbnail) {
                 load(path to attributes) {
-                    listener { _, _ ->
+                    listener { _, result ->
                         val iconImage = thumbnailIconImage ?: holder.iconImage
                         iconImage?.isVisible = false
+                        if (holder.previewLayout != null && holder.boundPath == path) {
+                            val drawable = result.drawable
+                            val width = drawable.intrinsicWidth
+                            val height = drawable.intrinsicHeight
+                            if (width > 0 && height > 0) {
+                                val aspectRatio = (width.toFloat() / height).coerceIn(
+                                    MIN_THUMBNAIL_ASPECT_RATIO, MAX_THUMBNAIL_ASPECT_RATIO
+                                )
+                                if (thumbnailAspectRatios[path] != aspectRatio) {
+                                    thumbnailAspectRatios[path] = aspectRatio
+                                    bindGridViewSize(
+                                        holder, file, isDirectory, supportsThumbnail,
+                                        shouldLoadThumbnailIcon
+                                    )
+                                    holder.itemView.requestLayout()
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -420,6 +441,77 @@ class FileListAdapter(
         }
     }
 
+    private fun bindGridViewSize(
+        holder: ViewHolder,
+        file: FileItem,
+        isDirectory: Boolean,
+        supportsThumbnail: Boolean,
+        shouldLoadThumbnailIcon: Boolean
+    ) {
+        val previewLayout = holder.previewLayout ?: return
+        val thumbnailIconImage = holder.thumbnailIconImage ?: return
+        val gridSize = if (isDirectory) folderGridSize else fileGridSize
+        val context = previewLayout.context
+        val thumbnailSize = context.dpToDimensionPixelSize(gridSize.thumbnailSizeDp)
+        val thumbnailIconSize = context.dpToDimensionPixelSize(gridSize.thumbnailIconSizeDp)
+        val itemSpacing = context.dpToDimensionPixelSize(FileGridSize.ITEM_SPACING_DP)
+        val shouldLoadThumbnail = supportsThumbnail && !shouldLoadThumbnailIcon
+        val aspectRatio = if (shouldLoadThumbnail) {
+            thumbnailAspectRatios[file.path]
+        } else {
+            null
+        }
+        val previewWidth: Int
+        val previewHeight: Int
+        when {
+            isDirectory -> {
+                previewWidth = thumbnailSize
+                previewHeight = thumbnailSize
+            }
+            shouldLoadThumbnail && aspectRatio != null -> {
+                // Fit the preview box to the thumbnail aspect ratio so that the whole thumbnail is
+                // shown without letterboxing or cropping.
+                if (aspectRatio >= 1f) {
+                    previewWidth = thumbnailSize
+                    previewHeight = (thumbnailSize / aspectRatio).roundToInt().coerceAtLeast(1)
+                } else {
+                    previewWidth = (thumbnailSize * aspectRatio).roundToInt().coerceAtLeast(1)
+                    previewHeight = thumbnailSize
+                }
+            }
+            shouldLoadThumbnail -> {
+                // Use a square placeholder until the thumbnail aspect ratio is known.
+                previewWidth = thumbnailSize
+                previewHeight = thumbnailSize
+            }
+            else -> {
+                previewWidth = thumbnailIconSize
+                previewHeight = thumbnailIconSize
+            }
+        }
+        val minItemWidth = context.dpToDimensionPixelSize(
+            if (gridSize == FileGridSize.SMALL) {
+                MIN_SMALL_ITEM_WIDTH_DP
+            } else {
+                MIN_ITEM_WIDTH_DP
+            }
+        )
+        val itemWidth = maxOf(previewWidth + itemSpacing, minItemWidth)
+        holder.itemLayout.layoutParams = holder.itemLayout.layoutParams.apply {
+            width = itemWidth
+        }
+        previewLayout.layoutParams = previewLayout.layoutParams.apply {
+            width = previewWidth
+            height = previewHeight
+        }
+        thumbnailIconImage.layoutParams = thumbnailIconImage.layoutParams.apply {
+            width = thumbnailIconSize
+            height = thumbnailIconSize
+        }
+        holder.menuButton.isVisible =
+            itemWidth >= context.dpToDimensionPixelSize(MENU_BUTTON_MIN_ITEM_WIDTH_DP)
+    }
+
     override fun getPopupText(view: View, position: Int): CharSequence {
         val file = getItem(position)
         return when (sortOptions.by) {
@@ -436,6 +528,12 @@ class FileListAdapter(
 
     companion object {
         private val PAYLOAD_STATE_CHANGED = Any()
+
+        private const val MIN_SMALL_ITEM_WIDTH_DP = 64
+        private const val MIN_ITEM_WIDTH_DP = 96
+        private const val MENU_BUTTON_MIN_ITEM_WIDTH_DP = 112
+        private const val MIN_THUMBNAIL_ASPECT_RATIO = 0.25f
+        private const val MAX_THUMBNAIL_ASPECT_RATIO = 4f
 
         private val CALLBACK = object : DiffUtil.ItemCallback<FileItem>() {
             override fun areItemsTheSame(oldItem: FileItem, newItem: FileItem): Boolean =
@@ -497,6 +595,7 @@ class FileListAdapter(
         )
 
         lateinit var popupMenu: PopupMenu
+        var boundPath: Path? = null
     }
 
     interface Listener {

@@ -29,6 +29,13 @@ object PathSettings {
             ResourcesCompat.ID_NULL, FileGridSize::class.java
         ) as SettingLiveData<FileGridSize?>
 
+    @Suppress("UNCHECKED_CAST")
+    fun getFileListFolderGridSize(path: Path): SettingLiveData<FileGridSize?> =
+        EnumSettingLiveData(
+            NAME_SUFFIX, R.string.pref_key_file_list_folder_grid_size, path.toString(),
+            ResourcesCompat.ID_NULL, FileGridSize::class.java
+        ) as SettingLiveData<FileGridSize?>
+
     fun getFileListSortOptions(path: Path): SettingLiveData<FileSortOptions?> =
         ParcelValueSettingLiveData(
             NAME_SUFFIX, R.string.pref_key_file_list_sort_options, path.toString(), null

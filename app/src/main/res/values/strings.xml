@@ -292,6 +292,8 @@
     <string name="file_list_action_view_grid_size_medium">Medium icons</string>
     <string name="file_list_action_view_grid_size_large">Large icons</string>
     <string name="file_list_action_view_grid_size_extra_large">Extra large icons</string>
+    <string name="file_list_action_view_folder_grid_size">Folder icon size</string>
+    <string name="file_list_action_view_file_grid_size">File thumbnail size</string>
     <string name="file_list_action_sort_by_name">Name</string>
     <string name="file_list_action_sort_by_type">Type</string>
     <string name="file_list_action_sort_by_size">Size</string>

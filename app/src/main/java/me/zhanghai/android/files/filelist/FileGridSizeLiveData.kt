@@ -8,12 +8,14 @@ package me.zhanghai.android.files.filelist
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import java8.nio.file.Path
-import me.zhanghai.android.files.settings.PathSettings
 import me.zhanghai.android.files.settings.SettingLiveData
-import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.util.valueCompat
 
-class FileGridSizeLiveData(pathLiveData: LiveData<Path>) : MediatorLiveData<FileGridSize>() {
+class FileGridSizeLiveData(
+    pathLiveData: LiveData<Path>,
+    private val defaultGridSizeLiveData: SettingLiveData<FileGridSize>,
+    private val pathGridSizeLiveDataProvider: (Path) -> SettingLiveData<FileGridSize?>
+) : MediatorLiveData<FileGridSize>() {
     private lateinit var pathGridSizeLiveData: SettingLiveData<FileGridSize?>
 
     private fun loadValue() {
@@ -21,7 +23,7 @@ class FileGridSizeLiveData(pathLiveData: LiveData<Path>) : MediatorLiveData<File
             // Not yet initialized.
             return
         }
-        val value = pathGridSizeLiveData.value ?: Settings.FILE_LIST_GRID_SIZE.valueCompat
+        val value = pathGridSizeLiveData.value ?: defaultGridSizeLiveData.valueCompat
         if (this.value != value) {
             this.value = value
         }
@@ -31,17 +33,17 @@ class FileGridSizeLiveData(pathLiveData: LiveData<Path>) : MediatorLiveData<File
         if (pathGridSizeLiveData.value != null) {
             pathGridSizeLiveData.putValue(value)
         } else {
-            Settings.FILE_LIST_GRID_SIZE.putValue(value)
+            defaultGridSizeLiveData.putValue(value)
         }
     }
 
     init {
-        addSource(Settings.FILE_LIST_GRID_SIZE) { loadValue() }
+        addSource(defaultGridSizeLiveData) { loadValue() }
         addSource(pathLiveData) { path: Path ->
             if (this::pathGridSizeLiveData.isInitialized) {
                 removeSource(pathGridSizeLiveData)
             }
-            pathGridSizeLiveData = PathSettings.getFileListGridSize(path)
+            pathGridSizeLiveData = pathGridSizeLiveDataProvider(path)
             addSource(pathGridSizeLiveData) { loadValue() }
         }
     }

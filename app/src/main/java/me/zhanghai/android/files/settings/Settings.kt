@@ -65,6 +65,13 @@ object Settings {
             FileGridSize::class.java
         )
 
+    val FILE_LIST_FOLDER_GRID_SIZE: SettingLiveData<FileGridSize> =
+        EnumSettingLiveData(
+            R.string.pref_key_file_list_folder_grid_size,
+            R.string.pref_default_value_file_list_folder_grid_size,
+            FileGridSize::class.java
+        )
+
     val FILE_LIST_SORT_OPTIONS: SettingLiveData<FileSortOptions> =
         ParcelValueSettingLiveData(
             R.string.pref_key_file_list_sort_options,

@@ -16,11 +16,12 @@ import me.zhanghai.android.files.util.valueCompat
 class FileViewSortPathSpecificLiveData(pathLiveData: LiveData<Path>) : MediatorLiveData<Boolean>() {
     private lateinit var pathViewTypeLiveData: SettingLiveData<FileViewType?>
     private lateinit var pathGridSizeLiveData: SettingLiveData<FileGridSize?>
+    private lateinit var pathFolderGridSizeLiveData: SettingLiveData<FileGridSize?>
     private lateinit var pathSortOptionsLiveData: SettingLiveData<FileSortOptions?>
 
     private fun loadValue() {
         val value = pathViewTypeLiveData.value != null || pathGridSizeLiveData.value != null ||
-            pathSortOptionsLiveData.value != null
+            pathFolderGridSizeLiveData.value != null || pathSortOptionsLiveData.value != null
         if (this.value != value) {
             this.value = value
         }
@@ -34,6 +35,11 @@ class FileViewSortPathSpecificLiveData(pathLiveData: LiveData<Path>) : MediatorL
             if (pathGridSizeLiveData.value == null) {
                 pathGridSizeLiveData.putValue(Settings.FILE_LIST_GRID_SIZE.valueCompat)
             }
+            if (pathFolderGridSizeLiveData.value == null) {
+                pathFolderGridSizeLiveData.putValue(
+                    Settings.FILE_LIST_FOLDER_GRID_SIZE.valueCompat
+                )
+            }
             if (pathSortOptionsLiveData.value == null) {
                 pathSortOptionsLiveData.putValue(Settings.FILE_LIST_SORT_OPTIONS.valueCompat)
             }
@@ -43,6 +49,9 @@ class FileViewSortPathSpecificLiveData(pathLiveData: LiveData<Path>) : MediatorL
             }
             if (pathGridSizeLiveData.value != null) {
                 pathGridSizeLiveData.putValue(null)
+            }
+            if (pathFolderGridSizeLiveData.value != null) {
+                pathFolderGridSizeLiveData.putValue(null)
             }
             if (pathSortOptionsLiveData.value != null) {
                 pathSortOptionsLiveData.putValue(null)
@@ -58,14 +67,19 @@ class FileViewSortPathSpecificLiveData(pathLiveData: LiveData<Path>) : MediatorL
             if (this::pathGridSizeLiveData.isInitialized) {
                 removeSource(pathGridSizeLiveData)
             }
+            if (this::pathFolderGridSizeLiveData.isInitialized) {
+                removeSource(pathFolderGridSizeLiveData)
+            }
             if (this::pathSortOptionsLiveData.isInitialized) {
                 removeSource(pathSortOptionsLiveData)
             }
             pathViewTypeLiveData = PathSettings.getFileListViewType(path)
             pathGridSizeLiveData = PathSettings.getFileListGridSize(path)
+            pathFolderGridSizeLiveData = PathSettings.getFileListFolderGridSize(path)
             pathSortOptionsLiveData = PathSettings.getFileListSortOptions(path)
             addSource(pathViewTypeLiveData) { loadValue() }
             addSource(pathGridSizeLiveData) { loadValue() }
+            addSource(pathFolderGridSizeLiveData) { loadValue() }
             addSource(pathSortOptionsLiveData) { loadValue() }
         }
     }

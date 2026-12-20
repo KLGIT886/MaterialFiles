@@ -36,22 +36,50 @@
                     android:id="@+id/action_view_grid"
                     android:title="@string/file_list_action_view_grid" />
             </group>
-            <group
-                android:id="@+id/group_view_grid_size"
-                android:checkableBehavior="single">
-                <item
-                    android:id="@+id/action_view_grid_size_small"
-                    android:title="@string/file_list_action_view_grid_size_small" />
-                <item
-                    android:id="@+id/action_view_grid_size_medium"
-                    android:title="@string/file_list_action_view_grid_size_medium" />
-                <item
-                    android:id="@+id/action_view_grid_size_large"
-                    android:title="@string/file_list_action_view_grid_size_large" />
-                <item
-                    android:id="@+id/action_view_grid_size_extra_large"
-                    android:title="@string/file_list_action_view_grid_size_extra_large" />
-            </group>
+            <item
+                android:id="@+id/action_view_folder_grid_size"
+                android:title="@string/file_list_action_view_folder_grid_size">
+                <menu>
+                    <group
+                        android:id="@+id/group_view_folder_grid_size"
+                        android:checkableBehavior="single">
+                        <item
+                            android:id="@+id/action_view_folder_grid_size_small"
+                            android:title="@string/file_list_action_view_grid_size_small" />
+                        <item
+                            android:id="@+id/action_view_folder_grid_size_medium"
+                            android:title="@string/file_list_action_view_grid_size_medium" />
+                        <item
+                            android:id="@+id/action_view_folder_grid_size_large"
+                            android:title="@string/file_list_action_view_grid_size_large" />
+                        <item
+                            android:id="@+id/action_view_folder_grid_size_extra_large"
+                            android:title="@string/file_list_action_view_grid_size_extra_large" />
+                    </group>
+                </menu>
+            </item>
+            <item
+                android:id="@+id/action_view_file_grid_size"
+                android:title="@string/file_list_action_view_file_grid_size">
+                <menu>
+                    <group
+                        android:id="@+id/group_view_file_grid_size"
+                        android:checkableBehavior="single">
+                        <item
+                            android:id="@+id/action_view_file_grid_size_small"
+                            android:title="@string/file_list_action_view_grid_size_small" />
+                        <item
+                            android:id="@+id/action_view_file_grid_size_medium"
+                            android:title="@string/file_list_action_view_grid_size_medium" />
+                        <item
+                            android:id="@+id/action_view_file_grid_size_large"
+                            android:title="@string/file_list_action_view_grid_size_large" />
+                        <item
+                            android:id="@+id/action_view_file_grid_size_extra_large"
+                            android:title="@string/file_list_action_view_grid_size_extra_large" />
+                    </group>
+                </menu>
+            </item>
             <group
                 android:id="@+id/group_sort"
                 android:checkableBehavior="single">

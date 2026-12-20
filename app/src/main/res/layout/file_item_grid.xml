@@ -18,11 +18,10 @@
     <me.zhanghai.android.files.ui.AspectRatioFrameLayout
         android:id="@+id/previewLayout"
         android:layout_width="@dimen/file_grid_default_thumbnail_size"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/file_grid_default_thumbnail_size"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="@dimen/screen_edge_margin"
-        android:duplicateParentState="true"
-        app:aspectRatio="1">
+        android:duplicateParentState="true">
 
         <me.zhanghai.android.files.ui.DisabledAlphaImageView
             android:id="@+id/directoryThumbnailImage"
